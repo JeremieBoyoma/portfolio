@@ -7,6 +7,17 @@ export type Theme = "dark" | "light";
 export type Accent = "red" | "gold" | "blue" | "purple";
 export type Language = "fr" | "en";
 
+export const accentOptions: { value: Accent; label: string; color: string }[] = [
+  { value: "red", label: "Rouge", color: "#E63946" },
+  { value: "gold", label: "Or", color: "#D4AF37" },
+  { value: "blue", label: "Bleu", color: "#3B82F6" },
+  { value: "purple", label: "Violet", color: "#9B5DE5" },
+];
+
+export function isAccent(value: unknown): value is Accent {
+  return value === "red" || value === "gold" || value === "blue" || value === "purple";
+}
+
 const translations: Record<string, string> = {
   "Navigation principale": "Main navigation",
   "Projets": "Projects",
@@ -21,6 +32,13 @@ const translations: Record<string, string> = {
   "Langue : français": "Language: French",
   "Langue : anglais": "Language: English",
   "Couleur d’accent": "Accent color",
+  "Couleur du site": "Site color",
+  "Choisissez la couleur d’accent utilisée sur tout le site.": "Choose the accent color used across the site.",
+  "Enregistrer la couleur": "Save color",
+  "Enregistrement…": "Saving…",
+  "Couleur enregistrée.": "Color saved.",
+  "Impossible de charger la couleur du site.": "Unable to load the site color.",
+  "Impossible d’enregistrer la couleur.": "Unable to save the color.",
   "Rouge": "Red",
   "Or": "Gold",
   "Bleu": "Blue",
@@ -29,6 +47,11 @@ const translations: Record<string, string> = {
   "Administration": "Admin",
   "Tous droits réservés": "All rights reserved",
   "Designer indépendant · Paris & partout": "Independent designer · Paris & worldwide",
+  "Designer": "Designer",
+  "digital.": "digital.",
+  "expertises": "specialties",
+  "Un aperçu de mon univers créatif": "A glimpse of my creative world",
+  "Disponible pour de nouveaux projets": "Available for new projects",
   "Des idées": "Ideas",
   "qui": "that",
   "prennent": "take",
@@ -101,7 +124,7 @@ const translations: Record<string, string> = {
   "Messages à traiter": "Messages to review",
   "Les commandes confirmées par Stripe apparaîtront ici.": "Orders confirmed by Stripe will appear here.",
   "Les messages reçus apparaîtront ici dès qu'une boîte de réception admin sera disponible.": "Messages will appear here once an admin inbox is available.",
-  "Interface d'administration initiale. La gestion CRUD des fiches, messages, témoignages et articles n'est pas encore exposée ; les données réelles ne doivent pas être gérées depuis ce tableau de bord.": "Initial admin interface. CRUD management for records, messages, testimonials, and articles is not yet available; real data should not be managed from this dashboard.",
+  "La gestion des projets, messages, témoignages et articles n'est pas encore disponible ici ; seuls les réglages de couleur peuvent être modifiés.": "Projects, messages, testimonials, and articles cannot be managed here yet; only color settings can be changed.",
   "Commandes récentes": "Recent orders",
   "Messages": "Messages",
   "Votre nom": "Your name",
@@ -178,12 +201,13 @@ export function SitePreferencesProvider({ children }: { children: React.ReactNod
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem("site-preferences");
-    if (saved) {
-      const preferences = JSON.parse(saved) as Partial<Pick<Preferences, "theme" | "accent" | "language">> | null;
+    const saved = localStorage.getItem("site-preferences-v2");
+    const legacy = saved ? null : localStorage.getItem("site-preferences");
+    const stored = saved ?? legacy;
+    if (stored) {
+      const preferences = JSON.parse(stored) as Partial<Pick<Preferences, "theme" | "language">> | null;
       if (preferences && typeof preferences === "object") {
-        if (preferences.theme === "dark" || preferences.theme === "light") setTheme(preferences.theme);
-        if (preferences.accent === "red" || preferences.accent === "gold" || preferences.accent === "blue" || preferences.accent === "purple") setAccent(preferences.accent);
+        if (saved && (preferences.theme === "dark" || preferences.theme === "light")) setTheme(preferences.theme);
         if (preferences.language === "fr" || preferences.language === "en") setLanguage(preferences.language);
       }
     }
@@ -191,10 +215,29 @@ export function SitePreferencesProvider({ children }: { children: React.ReactNod
   }, []);
 
   useEffect(() => {
+    let active = true;
+    const loadAccent = async () => {
+      try {
+        const response = await fetch("/api/site-settings/accent");
+        if (!response.ok) throw new Error(`Accent request failed with status ${response.status}`);
+        const data: unknown = await response.json();
+        if (!data || typeof data !== "object" || !("accent" in data) || !isAccent(data.accent)) {
+          throw new Error("Accent response was invalid");
+        }
+        if (active) setAccent(data.accent);
+      } catch (error) {
+        console.error("Could not load the site accent", error);
+      }
+    };
+    void loadAccent();
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.accent = accent;
     document.documentElement.lang = language;
-    if (ready) localStorage.setItem("site-preferences", JSON.stringify({ theme, accent, language }));
+    if (ready) localStorage.setItem("site-preferences-v2", JSON.stringify({ theme, language }));
   }, [theme, accent, language, ready]);
 
   const value = { theme, accent, language, setTheme, setAccent, setLanguage, t: (text: string) => translate(text, language) };
@@ -212,28 +255,10 @@ export function LocalizedText({ french, english }: { french: string; english?: s
   return <>{english && language === "en" ? english : t(french)}</>;
 }
 
-export function PreferenceControls({ showAccents = false }: { showAccents?: boolean }) {
-  const { theme, accent, language, setTheme, setAccent, setLanguage, t } = useSitePreferences();
-  const accents: { value: Accent; label: string; color: string }[] = [
-    { value: "red", label: t("Rouge"), color: "#E63946" },
-    { value: "gold", label: t("Or"), color: "#D4AF37" },
-    { value: "blue", label: t("Bleu"), color: "#3B82F6" },
-    { value: "purple", label: t("Violet"), color: "#9B5DE5" },
-  ];
-
+export function PreferenceControls() {
+  const { theme, language, setTheme, setLanguage, t } = useSitePreferences();
   return (
     <div className="preference-controls">
-      {showAccents && <div className="flex items-center gap-1" role="group" aria-label={t("Couleur d’accent")}>
-        {accents.map((item) => <button
-          key={item.value}
-          type="button"
-          className="preference-button"
-          aria-label={item.label}
-          aria-pressed={accent === item.value}
-          title={item.label}
-          onClick={() => setAccent(item.value)}
-        ><span className="accent-swatch" style={{ backgroundColor: item.color }} /></button>)}
-      </div>}
       <button
         type="button"
         className="preference-button"

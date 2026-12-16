@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AdminLogout } from "@/components/admin-logout";
+import { AdminAccentSettings } from "@/components/admin-accent-settings";
 import { LocalizedText } from "@/components/site-preferences";
 
 export const metadata: Metadata = { title: "Dashboard administrateur" };
@@ -20,7 +21,8 @@ export default async function AdminPage() {
   return <section className="container-wide min-h-[80vh] pb-24 pt-36">
     <div className="flex flex-wrap items-end justify-between gap-6"><div><p className="eyebrow mb-4"><LocalizedText french="Espace privé · " />{session.email}</p><h1 className="display text-5xl md:text-7xl">Dashboard<span className="text-accent">.</span></h1></div><AdminLogout /></div>
     <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{stats.map((stat) => <div key={stat.label} className="glass p-6"><p className="text-xs text-white/50"><LocalizedText french={stat.label} /></p><p className="mt-4 text-4xl">{stat.value}</p></div>)}</div>
+    <AdminAccentSettings />
     <div className="mt-10 grid gap-8 md:grid-cols-2"><div className="border-t border-white/10 pt-6"><h2 className="text-xl"><LocalizedText french="Commandes récentes" english="Recent orders" /></h2><p className="mt-4 text-sm leading-6 text-white/45"><LocalizedText french="Les commandes confirmées par Stripe apparaîtront ici." /></p></div><div className="border-t border-white/10 pt-6"><h2 className="text-xl"><LocalizedText french="Messages" /></h2><p className="mt-4 text-sm leading-6 text-white/45"><LocalizedText french="Les messages reçus apparaîtront ici dès qu'une boîte de réception admin sera disponible." /></p></div></div>
-    <p className="mt-12 border-t border-white/10 pt-5 text-xs leading-6 text-white/40"><LocalizedText french="Interface d'administration initiale. La gestion CRUD des fiches, messages, témoignages et articles n'est pas encore exposée ; les données réelles ne doivent pas être gérées depuis ce tableau de bord." /></p>
+    <p className="mt-12 border-t border-white/10 pt-5 text-xs leading-6 text-white/40"><LocalizedText french="La gestion des projets, messages, témoignages et articles n'est pas encore disponible ici ; seuls les réglages de couleur peuvent être modifiés." /></p>
   </section>;
 }

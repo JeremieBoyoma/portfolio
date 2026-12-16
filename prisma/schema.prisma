@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mongodb"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -28,7 +28,7 @@ enum PaymentStatus {
 }
 
 model User {
-  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  id           String   @id @default(cuid())
   email        String   @unique
   name         String
   passwordHash String
@@ -38,7 +38,7 @@ model User {
 }
 
 model Client {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  id        String   @id @default(cuid())
   email     String   @unique
   name      String
   phone     String?
@@ -46,14 +46,14 @@ model Client {
 }
 
 model Project {
-  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  id           String   @id @default(cuid())
   title        String
   slug         String   @unique
   description  String
   category     String
   coverImage   String
-  gallery      String[]
-  technologies String[]
+  gallery      Json
+  technologies Json
   price        Int?
   projectDate  DateTime?
   projectUrl   String?
@@ -63,7 +63,7 @@ model Project {
 }
 
 model Service {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  id          String   @id @default(cuid())
   name        String
   slug        String   @unique
   description String
@@ -75,9 +75,9 @@ model Service {
 }
 
 model Order {
-  id              String      @id @default(auto()) @map("_id") @db.ObjectId
-  clientId        String      @db.ObjectId
-  serviceId       String      @db.ObjectId
+  id              String      @id @default(cuid())
+  clientId        String
+  serviceId       String
   serviceName     String
   amount          Int
   currency        String      @default("eur")
@@ -88,8 +88,8 @@ model Order {
 }
 
 model Payment {
-  id                String        @id @default(auto()) @map("_id") @db.ObjectId
-  orderId           String?       @db.ObjectId
+  id                String        @id @default(cuid())
+  orderId           String?
   provider          String
   providerPaymentId String        @unique
   amount            Int
@@ -99,7 +99,7 @@ model Payment {
 }
 
 model Testimonial {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  id        String   @id @default(cuid())
   name      String
   role      String
   company   String?
@@ -110,7 +110,7 @@ model Testimonial {
 }
 
 model BlogPost {
-  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  id          String    @id @default(cuid())
   title       String
   slug        String    @unique
   excerpt     String
@@ -124,7 +124,7 @@ model BlogPost {
 }
 
 model Contact {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  id        String   @id @default(cuid())
   name      String
   email     String
   subject   String
@@ -134,8 +134,8 @@ model Contact {
 }
 
 model Notification {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  userId    String?  @db.ObjectId
+  id        String   @id @default(cuid())
+  userId    String?
   title     String
   body      String
   read      Boolean  @default(false)
@@ -143,16 +143,16 @@ model Notification {
 }
 
 model Settings {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  id        String   @id @default(cuid())
   key       String   @unique
   value     Json
   updatedAt DateTime @updatedAt
 }
 
 model ClientFile {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  clientId    String   @db.ObjectId
-  orderId     String?  @db.ObjectId
+  id          String   @id @default(cuid())
+  clientId    String
+  orderId     String?
   name        String
   storageKey  String
   contentType String
