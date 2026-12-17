@@ -14,17 +14,21 @@ export default async function AdminContentPage() {
   const session = await getSession();
   if (session?.role !== "ADMIN") redirect("/admin/login");
   const [items, homepageContent, contactContent] = await Promise.all([
-    prisma.galleryItem.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
+    prisma.galleryItem.findMany({
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      include: { _count: { select: { images: true } } },
+    }),
     getHomepageContent(),
     getContactContent(),
   ]);
+  const projects = items.map(({ _count, ...item }) => ({ ...item, imageCount: _count.images }));
 
   return <section className="container-wide min-h-[80vh] pb-24 pt-36">
     <p className="eyebrow mb-4">Espace privé · {session.email}</p>
     <h1 className="display text-5xl md:text-7xl">Contenu<span className="text-accent">.</span></h1>
     <p className="mt-5 max-w-2xl text-sm leading-7 text-white/55">Modifiez l’accueil, la galerie et les informations de contact de votre site.</p>
     <AdminHomepage initialContent={homepageContent} />
-    <AdminGallery initialItems={items} />
+    <AdminGallery initialItems={projects} />
     <AdminContact initialContent={contactContent} />
   </section>;
 }

@@ -4,14 +4,14 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { imageDataUrlSchema } from "@/lib/content-validation";
 
-const itemSchema = z.object({
+const projectSchema = z.object({
   title: z.string().trim().min(1).max(120),
-  note: z.string().trim().max(240),
   category: z.string().trim().min(1).max(80),
-  image: imageDataUrlSchema,
+  description: z.string().trim().max(5000),
+  coverImage: imageDataUrlSchema,
 });
 
-const updateSchema = itemSchema.extend({ id: z.string().min(1) });
+const updateSchema = projectSchema.extend({ id: z.string().min(1) });
 const orderSchema = z.object({
   order: z.array(z.string().min(1)).refine((order) => new Set(order).size === order.length, "L’ordre contient des doublons."),
 });
@@ -23,12 +23,16 @@ async function isAdmin() {
 export async function POST(request: NextRequest) {
   if (!(await isAdmin())) return NextResponse.json({ error: "Accès administrateur requis." }, { status: 403 });
   const body: unknown = await request.json().catch(() => null);
-  const parsed = itemSchema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Vérifiez les informations et le format de l’image." }, { status: 400 });
+  const parsed = projectSchema.safeParse(body);
+  if (!parsed.success) return NextResponse.json({ error: "Vérifiez les informations et le format de la couverture." }, { status: 400 });
 
   try {
     const last = await prisma.galleryItem.findFirst({ orderBy: { sortOrder: "desc" }, select: { sortOrder: true } });
-    const item = await prisma.galleryItem.create({ data: { ...parsed.data, sortOrder: (last?.sortOrder ?? -1) + 1 } });
+    const { coverImage, ...data } = parsed.data;
+    const item = await prisma.galleryItem.create({
+      data: { ...data, image: coverImage, note: data.description.slice(0, 240), sortOrder: (last?.sortOrder ?? -1) + 1 },
+      include: { images: { orderBy: { sortOrder: "asc" } } },
+    });
     return NextResponse.json(item, { status: 201 });
   } catch (error) {
     console.error("Could not create gallery item", error);
@@ -58,10 +62,14 @@ export async function PUT(request: NextRequest) {
   }
 
   const parsed = updateSchema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Vérifiez les informations et le format de l’image." }, { status: 400 });
-  const { id, ...data } = parsed.data;
+  if (!parsed.success) return NextResponse.json({ error: "Vérifiez les informations et le format de la couverture." }, { status: 400 });
+  const { id, coverImage, ...data } = parsed.data;
   try {
-    const item = await prisma.galleryItem.update({ where: { id }, data });
+    const item = await prisma.galleryItem.update({
+      where: { id },
+      data: { ...data, image: coverImage, note: data.description.slice(0, 240) },
+      include: { images: { orderBy: { sortOrder: "asc" } } },
+    });
     return NextResponse.json(item);
   } catch (error) {
     console.error("Could not update gallery item", error);

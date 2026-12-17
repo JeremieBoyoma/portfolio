@@ -9,7 +9,7 @@ import { useSitePreferences } from "@/components/site-preferences";
 import { useEffect, useState } from "react";
 import { defaultHomepageContent, type HomepageContent } from "@/lib/homepage-content";
 
-type HomeGalleryItem = { id: string; title: string; note: string; category: string; image: string };
+type HomeGalleryItem = { id: string; title: string; note: string; description: string; category: string; image: string };
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -99,7 +99,7 @@ export default function HomePage() {
         <div><p className="eyebrow mb-4">{t("02 / Sélection")}</p><h2 className="display text-4xl md:text-6xl">{t("Projets choisis")}<span className="text-accent">.</span></h2></div>
         <Link href="/portfolio" className="hidden items-center gap-2 text-xs text-white/60 transition hover:text-white md:flex">{t("Tous les projets")} <ArrowUpRight size={14} /></Link>
       </div>
-      <div className="grid gap-5 md:grid-cols-3">{gallery.map((item, index) => <ProjectCard key={item.id} project={{ title: item.title, category: item.category, description: item.note, image: item.image, number: String(index + 1).padStart(2, "0") }} />)}</div>
+      <div className="grid gap-5 md:grid-cols-3">{gallery.map((item, index) => <ProjectCard key={item.id} project={{ id: item.id, title: item.title, category: item.category, description: item.description || item.note, image: item.image, number: String(index + 1).padStart(2, "0") }} />)}</div>
       <Link href="/portfolio" className="button-ghost mt-8 w-fit md:hidden">{t("Tous les projets")} <ArrowUpRight size={14} /></Link>
     </section>
 

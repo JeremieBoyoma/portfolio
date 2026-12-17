@@ -5,13 +5,13 @@ import { ArrowUpRight } from "lucide-react";
 import { motion } from "framer-motion";
 import { useSitePreferences } from "@/components/site-preferences";
 
-type Project = { title: string; category: string; description: string; image: string; number: string };
+type Project = { id: string; title: string; category: string; description: string; image: string; number: string };
 
 export function ProjectCard({ project }: { project: Project }) {
   const { t } = useSitePreferences();
   return (
     <motion.div initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.65 }}>
-      <Link href="/portfolio" className="image-wrap group block">
+      <Link href={`/portfolio/${project.id}`} className="image-wrap group block">
         <div className="project-tile relative aspect-[1.12] overflow-hidden rounded-lg bg-[var(--surface)]">
           <div className="image-card absolute inset-0" style={{ backgroundImage: `url("${project.image}")` }} role="img" aria-label={`${t("Projet")} ${project.title}`} />
           <div className="project-tile-shade absolute inset-0" />
