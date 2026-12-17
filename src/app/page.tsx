@@ -73,7 +73,7 @@ export default function HomePage() {
         <div className="hero-visual relative mx-auto w-full max-w-[510px]">
           {content.heroImage && <div className="hero-visual-image absolute inset-0" style={{ backgroundImage: `url("${content.heroImage}")` }} role="img" aria-label={t("Un aperçu de mon univers créatif")} />}
           <div className="hero-visual-shade absolute inset-0" />
-          <div className="hero-visual-mark absolute inset-x-0 bottom-5 text-center" aria-hidden="true">JB</div>
+          <div className="hero-visual-mark absolute bottom-4 left-4 text-left" aria-hidden="true">JB</div>
           <div className="absolute left-5 top-5 flex items-center gap-2 rounded-full border border-white/30 bg-black/25 px-3 py-2 text-[10px] tracking-[.15em] text-white backdrop-blur-md">
             <Sparkles size={13} /> {t("IDENTITÉ · DIGITAL · WEB")}
           </div>
