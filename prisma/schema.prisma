@@ -99,6 +99,18 @@ model Service {
   createdAt   DateTime @default(now())
 }
 
+model ServiceGalleryItem {
+  id        String   @id @default(cuid())
+  title     String   @db.VarChar(120)
+  note      String   @db.Text
+  image     String   @db.LongText
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([sortOrder, createdAt])
+}
+
 model Order {
   id              String      @id @default(cuid())
   clientId        String

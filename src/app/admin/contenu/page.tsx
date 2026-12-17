@@ -7,19 +7,21 @@ import { AdminHomepage } from "@/components/admin-homepage";
 import { getHomepageContent } from "@/lib/site-content";
 import { AdminContact } from "@/components/admin-contact";
 import { getContactContent } from "@/lib/contact-content";
+import { AdminServices } from "@/components/admin-services";
 
 export const metadata: Metadata = { title: "Gestion du contenu" };
 
 export default async function AdminContentPage() {
   const session = await getSession();
   if (session?.role !== "ADMIN") redirect("/admin/login");
-  const [items, homepageContent, contactContent] = await Promise.all([
+  const [items, homepageContent, contactContent, services] = await Promise.all([
     prisma.galleryItem.findMany({
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
       include: { _count: { select: { images: true } } },
     }),
     getHomepageContent(),
     getContactContent(),
+    prisma.serviceGalleryItem.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
   ]);
   const projects = items.map(({ _count, ...item }) => ({ ...item, imageCount: _count.images }));
 
@@ -29,6 +31,7 @@ export default async function AdminContentPage() {
     <p className="mt-5 max-w-2xl text-sm leading-7 text-white/55">Modifiez l’accueil, la galerie et les informations de contact de votre site.</p>
     <AdminHomepage initialContent={homepageContent} />
     <AdminGallery initialItems={projects} />
+    <AdminServices initialItems={services} />
     <AdminContact initialContent={contactContent} />
   </section>;
 }
