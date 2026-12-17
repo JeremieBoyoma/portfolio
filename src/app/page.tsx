@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight, BriefcaseBusiness, Globe2, Layers3, Sparkles } from "lucide-react";
-import { projects, services } from "@/lib/content";
+import { ArrowDown, ArrowUpRight, BriefcaseBusiness, Globe2, Sparkles } from "lucide-react";
+import { services } from "@/lib/content";
 import { ProjectCard } from "@/components/project-card";
 import { AnimatedNumber } from "@/components/animated-number";
 import { useSitePreferences } from "@/components/site-preferences";
+import { useEffect, useState } from "react";
+import { defaultHomepageContent, type HomepageContent } from "@/lib/homepage-content";
+
+type HomeGalleryItem = { id: string; title: string; note: string; category: string; image: string };
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -17,11 +21,31 @@ const jsonLd = {
 
 export default function HomePage() {
   const { t } = useSitePreferences();
+  const [content, setContent] = useState<HomepageContent>(defaultHomepageContent);
+  const [gallery, setGallery] = useState<HomeGalleryItem[]>([]);
+  useEffect(() => {
+    let active = true;
+    void Promise.all([
+      fetch("/api/site-content/homepage").then(async (response) => {
+        if (!response.ok) throw new Error(`Homepage content request failed: ${response.status}`);
+        return response.json() as Promise<HomepageContent>;
+      }),
+      fetch("/api/gallery").then(async (response) => {
+        if (!response.ok) throw new Error(`Gallery request failed: ${response.status}`);
+        return response.json() as Promise<HomeGalleryItem[]>;
+      }),
+    ]).then(([homepage, items]) => {
+      if (active) {
+        setContent(homepage);
+        setGallery(items.slice(0, 3));
+      }
+    }).catch((error: unknown) => console.error("Could not load homepage content", error));
+    return () => { active = false; };
+  }, []);
   const stats = [
-    { value: 7, suffix: "+", label: t("années d'expérience"), Icon: Sparkles },
-    { value: 48, suffix: "+", label: t("projets livrés"), Icon: BriefcaseBusiness },
-    { value: 12, suffix: "", label: t("pays touchés"), Icon: Globe2 },
-    { value: services.length, suffix: "", label: t("expertises"), Icon: Layers3 },
+    { value: content.experienceYears, suffix: "+", label: t("années d'expérience"), Icon: Sparkles },
+    { value: content.deliveredProjects, suffix: "+", label: t("projets livrés"), Icon: BriefcaseBusiness },
+    { value: content.countries, suffix: "", label: t("pays touchés"), Icon: Globe2 },
   ];
 
   return <>
@@ -30,12 +54,12 @@ export default function HomePage() {
     <section className="grain home-hero relative overflow-hidden border-b border-white/10">
       <div className="container-wide relative grid min-h-[720px] items-center gap-8 pb-16 pt-28 md:min-h-[800px] md:pt-32 lg:grid-cols-[1.12fr_.88fr]">
         <div className="reveal relative z-10 py-8">
-          <p className="eyebrow mb-7 flex items-center gap-3"><span className="h-px w-8 bg-accent" />{t("Designer indépendant · Paris & partout")}</p>
+          <p className="eyebrow mb-7 flex items-center gap-3"><span className="h-px w-8 bg-accent" />{t(content.eyebrow)}</p>
           <h1 className="hero-headline display max-w-[820px] text-[clamp(60px,10.6vw,142px)]">
-            <span>{t("Designer")}</span>
-            <span className="hero-headline-second">{t("digital.")}</span>
+            <span>{t(content.titleLine1)}</span>
+            <span className="hero-headline-second">{t(content.titleLine2)}</span>
           </h1>
-          <p className="mt-7 max-w-md text-sm leading-7 text-white/60 md:text-base">{t("Je conçois des identités et des expériences digitales singulières pour les marques qui veulent laisser une empreinte.")}</p>
+          <p className="mt-7 max-w-md text-sm leading-7 text-white/60 md:text-base">{t(content.intro)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link className="button-primary" href="/portfolio">{t("Explorer mes projets")} <ArrowUpRight size={15} /></Link>
             <Link className="button-ghost" href="/contact">{t("Démarrer un projet")}</Link>
@@ -47,7 +71,7 @@ export default function HomePage() {
         </div>
 
         <div className="hero-visual relative mx-auto w-full max-w-[510px]">
-          <div className="hero-visual-image absolute inset-0" style={{ backgroundImage: `url("${projects[0]?.image ?? ""}")` }} role="img" aria-label={t("Un aperçu de mon univers créatif")} />
+          {content.heroImage && <div className="hero-visual-image absolute inset-0" style={{ backgroundImage: `url("${content.heroImage}")` }} role="img" aria-label={t("Un aperçu de mon univers créatif")} />}
           <div className="hero-visual-shade absolute inset-0" />
           <div className="hero-visual-mark absolute inset-x-0 bottom-5 text-center" aria-hidden="true">JB</div>
           <div className="absolute left-5 top-5 flex items-center gap-2 rounded-full border border-white/30 bg-black/25 px-3 py-2 text-[10px] tracking-[.15em] text-white backdrop-blur-md">
@@ -62,7 +86,7 @@ export default function HomePage() {
       </div>
     </section>
 
-    <section id="approche" className="container-wide stat-strip -mt-7 relative z-10 grid grid-cols-2 overflow-hidden rounded-xl md:grid-cols-4">
+    <section id="approche" className="container-wide stat-strip -mt-7 relative z-10 grid grid-cols-3 overflow-hidden rounded-xl">
       {stats.map(({ value, suffix, label, Icon }, index) => <div key={label} className={`stat-item flex flex-col items-center justify-center px-4 py-6 text-center md:py-7 ${index > 0 ? "md:border-l md:border-white/10" : ""}`}>
         <Icon size={18} className="mb-3 text-white/65" strokeWidth={1.5} />
         <strong className="text-3xl font-normal tracking-tight md:text-4xl"><AnimatedNumber value={value} suffix={suffix} /></strong>
@@ -75,7 +99,7 @@ export default function HomePage() {
         <div><p className="eyebrow mb-4">{t("02 / Sélection")}</p><h2 className="display text-4xl md:text-6xl">{t("Projets choisis")}<span className="text-accent">.</span></h2></div>
         <Link href="/portfolio" className="hidden items-center gap-2 text-xs text-white/60 transition hover:text-white md:flex">{t("Tous les projets")} <ArrowUpRight size={14} /></Link>
       </div>
-      <div className="grid gap-5 md:grid-cols-3">{projects.map((project) => <ProjectCard key={project.title} project={project} />)}</div>
+      <div className="grid gap-5 md:grid-cols-3">{gallery.map((item, index) => <ProjectCard key={item.id} project={{ title: item.title, category: item.category, description: item.note, image: item.image, number: String(index + 1).padStart(2, "0") }} />)}</div>
       <Link href="/portfolio" className="button-ghost mt-8 w-fit md:hidden">{t("Tous les projets")} <ArrowUpRight size={14} /></Link>
     </section>
 
