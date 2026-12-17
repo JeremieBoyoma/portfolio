@@ -32,11 +32,11 @@ export default async function PortfolioProjectPage({ params }: PageProps) {
     </header>
     <div className="space-y-8">
       <figure>
-        <div role="img" aria-label={project.title} className="aspect-auto min-h-[240px] w-full bg-contain bg-center bg-no-repeat md:min-h-[480px]" style={{ backgroundImage: `url("${project.image}")` }} />
+        <img src={project.image} alt={project.title} className="block h-auto w-full rounded-md" />
       </figure>
       {project.images.map((image) => <figure key={image.id}>
-        <div role="img" aria-label={image.note || project.title} className="aspect-auto min-h-[240px] w-full bg-contain bg-center bg-no-repeat md:min-h-[480px]" style={{ backgroundImage: `url("${image.image}")` }} />
-        {image.note && <figcaption className="pt-2 text-xs text-white/45">{image.note}</figcaption>}
+        <img src={image.image} alt={image.note || project.title} className="block h-auto w-full rounded-md" />
+        {image.note && <figcaption className="pt-3 text-xs text-white/45">{image.note}</figcaption>}
       </figure>)}
     </div>
   </article>;
