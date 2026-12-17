@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -32,10 +33,10 @@ export default async function PortfolioProjectPage({ params }: PageProps) {
     </header>
     <div className="space-y-8">
       <figure>
-        <img src={project.image} alt={project.title} className="block h-auto w-full rounded-md" />
+        <Image src={project.image} alt={project.title} width={1600} height={1200} sizes="100vw" unoptimized className="block h-auto w-full rounded-md" />
       </figure>
       {project.images.map((image) => <figure key={image.id}>
-        <img src={image.image} alt={image.note || project.title} className="block h-auto w-full rounded-md" />
+        <Image src={image.image} alt={image.note || project.title} width={1600} height={1200} sizes="100vw" unoptimized className="block h-auto w-full rounded-md" />
         {image.note && <figcaption className="pt-3 text-xs text-white/45">{image.note}</figcaption>}
       </figure>)}
     </div>
