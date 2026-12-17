@@ -69,17 +69,37 @@ model GalleryItem {
   description String         @default("") @db.Text
   category    String
   image       String         @db.LongText
+  domainId    String?
+  domain      PortfolioDomain? @relation(fields: [domainId], references: [id], onDelete: Restrict)
   sortOrder   Int            @default(0)
   images      GalleryImage[]
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
+
+  @@index([domainId, sortOrder, createdAt])
+}
+
+model PortfolioDomain {
+  id          String        @id @default(cuid())
+  name        String        @db.VarChar(80)
+  description String        @default("") @db.Text
+  coverImage  String?       @db.LongText
+  sortOrder   Int           @default(0)
+  visible     Boolean       @default(true)
+  projects    GalleryItem[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([sortOrder, createdAt])
 }
 
 model GalleryImage {
   id            String      @id @default(cuid())
   galleryItemId String
   image         String      @db.LongText
-  note          String      @default("") @db.VarChar(240)
+  title         String      @default("") @db.VarChar(160)
+  note          String      @default("") @db.Text
+  date          DateTime?   @db.Date
   sortOrder     Int         @default(0)
   galleryItem   GalleryItem @relation(fields: [galleryItemId], references: [id], onDelete: Cascade)
   createdAt     DateTime    @default(now())

@@ -6,13 +6,14 @@ import { imageDataUrlSchema } from "@/lib/content-validation";
 
 const projectSchema = z.object({
   title: z.string().trim().min(1).max(120),
-  category: z.string().trim().min(1).max(80),
+  domainId: z.string().min(1),
   description: z.string().trim().max(5000),
   coverImage: imageDataUrlSchema,
 });
 
 const updateSchema = projectSchema.extend({ id: z.string().min(1) });
 const orderSchema = z.object({
+  domainId: z.string().min(1),
   order: z.array(z.string().min(1)).refine((order) => new Set(order).size === order.length, "L’ordre contient des doublons."),
 });
 
@@ -27,10 +28,19 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Vérifiez les informations et le format de la couverture." }, { status: 400 });
 
   try {
-    const last = await prisma.galleryItem.findFirst({ orderBy: { sortOrder: "desc" }, select: { sortOrder: true } });
-    const { coverImage, ...data } = parsed.data;
+    const domain = await prisma.portfolioDomain.findUnique({ where: { id: parsed.data.domainId }, select: { id: true, name: true } });
+    if (!domain) return NextResponse.json({ error: "Domaine introuvable." }, { status: 404 });
+    const last = await prisma.galleryItem.findFirst({ where: { domainId: domain.id }, orderBy: { sortOrder: "desc" }, select: { sortOrder: true } });
+    const { coverImage, domainId, ...data } = parsed.data;
     const item = await prisma.galleryItem.create({
-      data: { ...data, image: coverImage, note: data.description.slice(0, 240), sortOrder: (last?.sortOrder ?? -1) + 1 },
+      data: {
+        ...data,
+        domainId,
+        category: domain.name,
+        image: coverImage,
+        note: data.description.slice(0, 240),
+        sortOrder: (last?.sortOrder ?? -1) + 1,
+      },
       include: { images: { orderBy: { sortOrder: "asc" } } },
     });
     return NextResponse.json(item, { status: 201 });
@@ -46,10 +56,10 @@ export async function PUT(request: NextRequest) {
   const orderParsed = orderSchema.safeParse(body);
   if (orderParsed.success) {
     try {
-      const currentItems = await prisma.galleryItem.findMany({ select: { id: true } });
+      const currentItems = await prisma.galleryItem.findMany({ where: { domainId: orderParsed.data.domainId }, select: { id: true } });
       const submittedIds = new Set(orderParsed.data.order);
       if (submittedIds.size !== currentItems.length || currentItems.some((item) => !submittedIds.has(item.id))) {
-        return NextResponse.json({ error: "La liste des images à ordonner est invalide." }, { status: 400 });
+        return NextResponse.json({ error: "La liste des projets à ordonner est invalide." }, { status: 400 });
       }
       await prisma.$transaction(orderParsed.data.order.map((id, sortOrder) =>
         prisma.galleryItem.update({ where: { id }, data: { sortOrder } }),
@@ -63,11 +73,29 @@ export async function PUT(request: NextRequest) {
 
   const parsed = updateSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Vérifiez les informations et le format de la couverture." }, { status: 400 });
-  const { id, coverImage, ...data } = parsed.data;
+  const { id, coverImage, domainId, ...data } = parsed.data;
   try {
+    const [existing, domain] = await Promise.all([
+      prisma.galleryItem.findUnique({ where: { id }, select: { id: true, domainId: true, sortOrder: true } }),
+      prisma.portfolioDomain.findUnique({ where: { id: domainId }, select: { id: true, name: true } }),
+    ]);
+    if (!existing) return NextResponse.json({ error: "Projet introuvable." }, { status: 404 });
+    if (!domain) return NextResponse.json({ error: "Domaine introuvable." }, { status: 404 });
+    const last = existing.domainId === domain.id ? null : await prisma.galleryItem.findFirst({
+      where: { domainId: domain.id },
+      orderBy: { sortOrder: "desc" },
+      select: { sortOrder: true },
+    });
     const item = await prisma.galleryItem.update({
       where: { id },
-      data: { ...data, image: coverImage, note: data.description.slice(0, 240) },
+      data: {
+        ...data,
+        domainId: domain.id,
+        category: domain.name,
+        image: coverImage,
+        note: data.description.slice(0, 240),
+        ...(existing.domainId === domain.id ? {} : { sortOrder: (last?.sortOrder ?? -1) + 1 }),
+      },
       include: { images: { orderBy: { sortOrder: "asc" } } },
     });
     return NextResponse.json(item);
@@ -81,13 +109,13 @@ export async function DELETE(request: NextRequest) {
   if (!(await isAdmin())) return NextResponse.json({ error: "Accès administrateur requis." }, { status: 403 });
   const body: unknown = await request.json().catch(() => null);
   const parsed = z.object({ id: z.string().min(1) }).safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Image invalide." }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: "Projet invalide." }, { status: 400 });
 
   try {
     await prisma.galleryItem.delete({ where: { id: parsed.data.id } });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Could not delete gallery item", error);
-    return NextResponse.json({ error: "Impossible de supprimer cette image." }, { status: 503 });
+    return NextResponse.json({ error: "Impossible de supprimer ce projet." }, { status: 503 });
   }
 }

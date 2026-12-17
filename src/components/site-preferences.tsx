@@ -84,7 +84,6 @@ const translations: Record<string, string> = {
   "beau travail": "beautiful",
   "Le travail": "Work",
   "parle.": "speaks.",
-  "Projets sélectionnés · 2022—2025": "Selected projects · 2022—2025",
   "Des idées singulières façonnées en identités, expériences et produits digitaux.": "Distinctive ideas shaped into identities, experiences, and digital products.",
   "Tous": "All",
   "Rechercher un projet": "Search projects",
