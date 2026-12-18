@@ -66,7 +66,7 @@ model GalleryItem {
   id          String         @id @default(cuid())
   title       String
   note        String
-  description String         @default("") @db.Text
+  description String         @default("") @db.VarChar(4000)
   category    String
   image       String         @db.LongText
   domainId    String?
@@ -82,7 +82,7 @@ model GalleryItem {
 model PortfolioDomain {
   id          String        @id @default(cuid())
   name        String        @db.VarChar(80)
-  description String        @default("") @db.Text
+  description String        @default("") @db.VarChar(4000)
   coverImage  String?       @db.LongText
   sortOrder   Int           @default(0)
   visible     Boolean       @default(true)
@@ -98,7 +98,7 @@ model GalleryImage {
   galleryItemId String
   image         String      @db.LongText
   title         String      @default("") @db.VarChar(160)
-  note          String      @default("") @db.Text
+  note          String      @default("") @db.VarChar(4000)
   date          DateTime?   @db.Date
   sortOrder     Int         @default(0)
   galleryItem   GalleryItem @relation(fields: [galleryItemId], references: [id], onDelete: Cascade)
